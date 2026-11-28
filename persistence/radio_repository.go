@@ -3,12 +3,14 @@ package persistence
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	. "github.com/Masterminds/squirrel"
 	"github.com/deluan/rest"
 	"github.com/navidrome/navidrome/model"
 	"github.com/navidrome/navidrome/model/id"
+	"github.com/navidrome/navidrome/utils/slice"
 	"github.com/pocketbase/dbx"
 )
 
@@ -87,6 +89,9 @@ func (r *radioRepository) NewInstance() any {
 	return &model.Radio{}
 }
 
+// radioRESTColumns are the only columns a REST client may write. The others are server-managed.
+var radioRESTColumns = []string{"name", "stream_url", "home_page_url"}
+
 func (r *radioRepository) Read(id string) (any, error) {
 	return r.Get(id)
 }
@@ -100,6 +105,9 @@ func (r *radioRepository) Save(entity any) (string, error) {
 	if !r.isPermitted() {
 		return "", rest.ErrPermissionDenied
 	}
+	// The id and uploaded image are server-managed: a client-set image path is later
+	// joined to the artwork folder and removed on image delete/replace.
+	t.ID, t.UploadedImage = "", ""
 	err := r.Put(t)
 	if errors.Is(err, model.ErrNotFound) {
 		return "", rest.ErrNotFound
@@ -110,10 +118,21 @@ func (r *radioRepository) Save(entity any) (string, error) {
 func (r *radioRepository) Update(id string, entity any, cols ...string) error {
 	t := entity.(*model.Radio)
 	t.ID = id
+	// Cleared too, because put inserts the full row when the id does not exist.
+	t.UploadedImage = ""
 	if !r.isPermitted() {
 		return rest.ErrPermissionDenied
 	}
-	err := r.Put(t)
+	if len(cols) == 0 {
+		cols = radioRESTColumns
+	}
+	allowed := slice.Filter(cols, func(c string) bool {
+		return slices.Contains(radioRESTColumns, toSnakeCase(c))
+	})
+	if len(allowed) == 0 {
+		return nil
+	}
+	err := r.Put(t, allowed...)
 	if errors.Is(err, model.ErrNotFound) {
 		return rest.ErrNotFound
 	}

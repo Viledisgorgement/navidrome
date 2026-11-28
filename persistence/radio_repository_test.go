@@ -108,6 +108,93 @@ var _ = Describe("RadioRepository", func() {
 				Expect(all[2].StreamUrl).To(Equal("https://example.com:4533/app"))
 			})
 		})
+
+		Describe("Update", func() {
+			It("only writes the columns sent by the client", func() {
+				radio := radioWithHomePage
+				radio.UploadedImage = "cover.png"
+				Expect(repo.Put(&radio)).To(Succeed())
+
+				Expect(repo.(rest.Persistable).Update(radio.ID, &model.Radio{Name: "Renamed"}, "name")).To(Succeed())
+
+				item, err := repo.Get(radio.ID)
+				Expect(err).ToNot(HaveOccurred())
+				Expect(item.Name).To(Equal("Renamed"))
+				Expect(item.UploadedImage).To(Equal("cover.png"))
+				Expect(item.StreamUrl).To(Equal(radio.StreamUrl))
+				Expect(item.HomePageUrl).To(Equal(radio.HomePageUrl))
+			})
+
+			Context("when the client sends an uploaded image", func() {
+				var radio model.Radio
+				planted := model.Radio{Name: "Renamed", StreamUrl: "https://example.com/new", UploadedImage: "../../navidrome.db"}
+
+				BeforeEach(func() {
+					radio = radioWithHomePage
+					radio.UploadedImage = "cover.png"
+					Expect(repo.Put(&radio)).To(Succeed())
+				})
+
+				It("ignores it when listed with other columns", func() {
+					Expect(repo.(rest.Persistable).Update(radio.ID, &planted, "name", "uploadedImage")).To(Succeed())
+
+					item, err := repo.Get(radio.ID)
+					Expect(err).ToNot(HaveOccurred())
+					Expect(item.Name).To(Equal("Renamed"))
+					Expect(item.UploadedImage).To(Equal("cover.png"))
+				})
+
+				It("changes nothing when it is the only column", func() {
+					Expect(repo.(rest.Persistable).Update(radio.ID, &planted, "uploadedImage")).To(Succeed())
+
+					item, err := repo.Get(radio.ID)
+					Expect(err).ToNot(HaveOccurred())
+					Expect(item.Name).To(Equal(radio.Name))
+					Expect(item.UploadedImage).To(Equal("cover.png"))
+				})
+
+				It("ignores it when no columns are listed", func() {
+					Expect(repo.(rest.Persistable).Update(radio.ID, &planted)).To(Succeed())
+
+					item, err := repo.Get(radio.ID)
+					Expect(err).ToNot(HaveOccurred())
+					Expect(item.Name).To(Equal("Renamed"))
+					Expect(item.StreamUrl).To(Equal("https://example.com/new"))
+					Expect(item.UploadedImage).To(Equal("cover.png"))
+				})
+
+				It("does not store it when the update creates a new radio", func() {
+					Expect(repo.(rest.Persistable).Update("new-radio-id", &planted, "name", "streamUrl", "uploadedImage")).To(Succeed())
+
+					item, err := repo.Get("new-radio-id")
+					Expect(err).ToNot(HaveOccurred())
+					Expect(item.Name).To(Equal("Renamed"))
+					Expect(item.UploadedImage).To(BeEmpty())
+				})
+			})
+		})
+
+		Describe("Save", func() {
+			It("creates a new radio without the client's id or uploaded image", func() {
+				id, err := repo.(rest.Persistable).Save(&model.Radio{
+					ID:            radioWithHomePage.ID,
+					Name:          "Created",
+					StreamUrl:     "https://example.com/created",
+					UploadedImage: "../../navidrome.db",
+				})
+				Expect(err).ToNot(HaveOccurred())
+				Expect(id).ToNot(Equal(radioWithHomePage.ID))
+
+				item, err := repo.Get(id)
+				Expect(err).ToNot(HaveOccurred())
+				Expect(item.Name).To(Equal("Created"))
+				Expect(item.UploadedImage).To(BeEmpty())
+
+				existing, err := repo.Get(radioWithHomePage.ID)
+				Expect(err).ToNot(HaveOccurred())
+				Expect(existing.Name).To(Equal(radioWithHomePage.Name))
+			})
+		})
 	})
 
 	Describe("Regular User", func() {
