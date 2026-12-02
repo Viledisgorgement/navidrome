@@ -119,9 +119,9 @@ func NewAlbumRepository(ctx context.Context, db dbx.Builder) model.AlbumReposito
 		"release_date":      "(length(" + releaseDateSortExpr + ") = 4), " + releaseDateSortExpr + ", name",
 		"release_date_desc": "(length(" + releaseDateSortExpr + ") = 4) asc, " + releaseDateSortExpr + " desc, name asc",
 		"random":            "random",
-		"recently_added": recentlyAddedSort(),
-		"starred_at":     "starred, starred_at",
-		"rated_at":       "rating, rated_at",
+		"recently_added":    recentlyAddedSort(),
+		"starred_at":        "starred, starred_at",
+		"rated_at":          "rating, rated_at",
 		// Last play across ALL users (community view), from the scrobbles log
 		"recently_played_everyone": "(select max(s.submission_time) from scrobbles s join media_file mf on mf.id = s.media_file_id where mf.album_id = album.id)",
 	})
@@ -136,6 +136,7 @@ var albumFilters = sync.OnceValue(func() map[string]filterFunc {
 		"artist_id":        artistFilter,
 		"year":             yearFilter,
 		"release_year":     releaseYearFilter,
+		"ext_genre":        externalGenreFilter,
 		"recently_played":  recentlyPlayedFilter,
 		"played_by_anyone": playedByAnyoneFilter,
 		"starred":          annotationBoolFilter("starred"),
@@ -200,6 +201,24 @@ func releaseYearFilter(_ string, value any) Sqlizer {
 		year = fmt.Sprintf("%v", v)
 	}
 	return Expr("substr("+releaseDateSortExpr+", 1, 4) = ?", year)
+}
+
+// externalGenreFilter matches albums with a genre looked up on MusicBrainz /
+// Metal Archives containing the given text, so "Black Metal" also matches
+// "Atmospheric Black Metal" (LIKE is case-insensitive for ASCII in SQLite).
+func externalGenreFilter(_ string, value any) Sqlizer {
+	return externalGenreExists("album.id", value)
+}
+
+// mediaFileExternalGenreFilter is the song-list counterpart, so shuffling a
+// Releases year with a genre picked only plays that genre
+func mediaFileExternalGenreFilter(_ string, value any) Sqlizer {
+	return externalGenreExists("media_file.album_id", value)
+}
+
+func externalGenreExists(albumIDColumn string, value any) Sqlizer {
+	text := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(fmt.Sprintf("%v", value))
+	return Expr(`exists (select 1 from album_external_genre g where g.album_id = `+albumIDColumn+` and g.genre like ? escape '\')`, "%"+text+"%")
 }
 
 func artistFilter(_ string, value any) Sqlizer {

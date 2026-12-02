@@ -90,6 +90,7 @@ func (api *Router) routes() http.Handler {
 		if conf.Server.EnableCommunity {
 			api.addCommunityRoute(r)
 		}
+		api.addReleaseGenresRoute(r)
 		api.addMissingFilesRoute(r)
 		api.addKeepAliveRoute(r)
 		api.addInsightsRoute(r)

@@ -102,6 +102,7 @@ var mediaFileFilter = sync.OnceValue(func() map[string]filterFunc {
 		"starred":    annotationBoolFilter("starred"),
 		"has_rating": annotationBoolFilter("rating"),
 		"genre_id":   tagIDFilter,
+		"ext_genre":  mediaFileExternalGenreFilter,
 		"missing":    booleanFilter,
 		"artists_id": artistFilter,
 		"library_id": libraryIdFilter,

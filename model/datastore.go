@@ -40,6 +40,7 @@ type DataStore interface {
 	ScrobbleBuffer(ctx context.Context) ScrobbleBufferRepository
 	Scrobble(ctx context.Context) ScrobbleRepository
 	ExternalRelease(ctx context.Context) ExternalReleaseRepository
+	ExternalGenre(ctx context.Context) ExternalGenreRepository
 	ReleaseAlert(ctx context.Context) ReleaseAlertRepository
 	ChatMessage(ctx context.Context) ChatMessageRepository
 	Plugin(ctx context.Context) PluginRepository

@@ -369,3 +369,49 @@ func textContent(n *html.Node) string {
 	}
 	return sb.String()
 }
+
+// SearchBandGenre resolves a band name like SearchBand, also returning the
+// genre string shown in the search results ("Atmospheric Black Metal"), so
+// a genre costs a single request. ErrNotFound when the name is unknown or
+// ambiguous.
+func (c *Client) SearchBandGenre(ctx context.Context, name string) (id, genre string, err error) {
+	params := url.Values{}
+	params.Set("field", "name")
+	params.Set("query", name)
+	resp, err := c.get(ctx, c.baseURL+"/search/ajax-band-search/?"+params.Encode())
+	if err != nil {
+		return "", "", err
+	}
+	defer resp.Body.Close()
+
+	var parsed searchResponse
+	if err := json.NewDecoder(resp.Body).Decode(&parsed); err != nil {
+		return "", "", fmt.Errorf("metalarchives: parsing search response: %w", err)
+	}
+	return pickBandGenre(parsed, name)
+}
+
+// pickBandGenre picks the single exact-name match from a band search.
+// Expected row: [band link html, genre, country].
+func pickBandGenre(parsed searchResponse, name string) (string, string, error) {
+	var id, genre string
+	matches := 0
+	for _, row := range parsed.Data {
+		if len(row) < 2 {
+			continue
+		}
+		m := bandLinkRe.FindStringSubmatch(row[0])
+		if m == nil {
+			continue
+		}
+		if strings.EqualFold(strings.TrimSpace(htmlesc.UnescapeString(m[3])), strings.TrimSpace(name)) {
+			matches++
+			id = m[2]
+			genre = strings.TrimSpace(htmlesc.UnescapeString(row[1]))
+		}
+	}
+	if matches != 1 {
+		return "", "", ErrNotFound
+	}
+	return id, genre, nil
+}

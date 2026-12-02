@@ -19,8 +19,11 @@ import ArrowDownwardIcon from '@material-ui/icons/ArrowDownward'
 import { Title } from '../common'
 import { ShuffleAllButton } from '../common/ShuffleAllButton'
 import subsonic from '../subsonic'
+import { httpClient } from '../dataProvider'
 
 const PAGE_SIZE = 100
+// While genres are still being looked up, refresh the genre menu this often
+const GENRE_POLL_MS = 15000
 
 const useStyles = makeStyles((theme) => ({
   root: {
@@ -40,6 +43,21 @@ const useStyles = makeStyles((theme) => ({
   },
   yearSelect: {
     minWidth: 90,
+  },
+  genreSelect: {
+    minWidth: 160,
+    maxWidth: 260,
+  },
+  genreStatus: {
+    fontSize: '0.75rem',
+    color: theme.palette.text.disabled,
+  },
+  genres: {
+    fontSize: '0.7rem',
+    color: theme.palette.text.disabled,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
   },
   count: {
     fontSize: '0.8rem',
@@ -135,6 +153,32 @@ const ReleasesPage = () => {
   const [albums, setAlbums] = useState([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
+  // Genre filter: genres come from MusicBrainz / Metal Archives (looked up
+  // and cached server-side), since the files carry no genre tags
+  const [genre, setGenre] = useState('')
+  const [genreInfo, setGenreInfo] = useState(null)
+
+  useEffect(() => {
+    let cancelled = false
+    let timer
+    const load = () => {
+      httpClient(`/api/releases/genres?year=${year}`)
+        .then((resp) => {
+          if (cancelled) return
+          setGenreInfo(resp.json)
+          if (resp.json.enabled && resp.json.pending > 0) {
+            timer = setTimeout(load, GENRE_POLL_MS)
+          }
+        })
+        .catch(() => {})
+    }
+    setGenreInfo(null)
+    load()
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [year])
 
   // Find the oldest album year once, to bound the year selector. Fetches a
   // small page because albums without any year (max_year 0) sort first.
@@ -163,7 +207,9 @@ const ReleasesPage = () => {
             field: order === 'ASC' ? 'release_date' : 'release_date_desc',
             order: 'ASC',
           },
-          filter: { release_year: year },
+          filter: genre
+            ? { release_year: year, ext_genre: genre }
+            : { release_year: year },
         })
         .then((res) => {
           setAlbums((prev) => (append ? [...prev, ...res.data] : res.data))
@@ -172,12 +218,20 @@ const ReleasesPage = () => {
         })
         .catch(() => {})
     },
-    [dataProvider, year, order],
+    [dataProvider, year, order, genre],
   )
 
   useEffect(() => {
     fetchPage(1, false)
   }, [fetchPage])
+
+  const genreOptions = [...(genreInfo?.genres || [])]
+  // Keep the picked genre selectable when browsing a year that lacks it
+  if (genre && !genreOptions.some((g) => g.name === genre)) {
+    genreOptions.push({ name: genre, count: 0 })
+  }
+  const albumGenres = genreInfo?.albums || {}
+  const pendingGenres = genreInfo?.enabled ? genreInfo.pending : 0
 
   const years = []
   for (let y = currentYear; y >= minYear; y--) years.push(y)
@@ -224,8 +278,23 @@ const ReleasesPage = () => {
                 {order === 'ASC' ? <ArrowUpwardIcon /> : <ArrowDownwardIcon />}
               </IconButton>
             </Tooltip>
+            {genreInfo?.enabled && (
+              <Select
+                className={classes.genreSelect}
+                value={genre}
+                displayEmpty
+                onChange={(e) => setGenre(e.target.value)}
+              >
+                <MenuItem value="">{translate('releases.allGenres')}</MenuItem>
+                {genreOptions.map((g) => (
+                  <MenuItem key={g.name} value={g.name}>
+                    {g.name} ({g.count})
+                  </MenuItem>
+                ))}
+              </Select>
+            )}
             <ShuffleAllButton
-              filters={{ year }}
+              filters={genre ? { year, ext_genre: genre } : { year }}
               label={translate('releases.shuffleYear', { year })}
             />
             <span className={classes.count}>
@@ -233,10 +302,19 @@ const ReleasesPage = () => {
                 smart_count: total,
               })}
             </span>
+            {pendingGenres > 0 && (
+              <span className={classes.genreStatus}>
+                {translate('releases.genresPending', {
+                  smart_count: pendingGenres,
+                })}
+              </span>
+            )}
           </div>
           {albums.length === 0 ? (
             <Typography className={classes.empty}>
-              {translate('releases.empty', { year })}
+              {genre
+                ? translate('releases.emptyGenre', { year, genre })
+                : translate('releases.empty', { year })}
             </Typography>
           ) : (
             albums.map((album) => (
@@ -257,6 +335,11 @@ const ReleasesPage = () => {
                   <Typography className={classes.artist}>
                     {album.albumArtist}
                   </Typography>
+                  {albumGenres[album.id] && (
+                    <Typography className={classes.genres}>
+                      {albumGenres[album.id].join(' · ')}
+                    </Typography>
+                  )}
                 </div>
                 <span className={classes.date}>
                   {formatDate(albumDate(album))}

@@ -763,6 +763,9 @@
     "toggleOrder": "Toggle date order",
     "albumCount": "%{smart_count} album |||| %{smart_count} albums",
     "empty": "No releases from %{year} in your library",
+    "emptyGenre": "No %{genre} releases from %{year} found yet",
+    "allGenres": "All genres",
+    "genresPending": "Looking up genres for %{smart_count} album… |||| Looking up genres for %{smart_count} albums…",
     "loadMore": "Load more"
   },
   "releaseAlerts": {

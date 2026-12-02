@@ -182,3 +182,23 @@ func TestUpcomingReleasesPagesThroughList(t *testing.T) {
 		t.Fatalf("unexpected releases: %+v", releases)
 	}
 }
+
+func TestPickBandGenre(t *testing.T) {
+	row := func(name, id, genre string) []string {
+		return []string{`<a href="https://www.metal-archives.com/bands/` + name + `/` + id + `">` + name + `</a>`, genre, "Norway"}
+	}
+	id, genre, err := pickBandGenre(searchResponse{Data: [][]string{
+		row("Muvitium", "111", "Atmospheric Black Metal"),
+		row("Muvitium Tribute", "222", "Pop"),
+	}}, "muvitium")
+	if err != nil || id != "111" || genre != "Atmospheric Black Metal" {
+		t.Errorf("got %q %q %v", id, genre, err)
+	}
+	_, _, err = pickBandGenre(searchResponse{Data: [][]string{
+		row("Fuath", "1", "Black Metal"),
+		row("Fuath", "2", "Doom Metal"),
+	}}, "Fuath")
+	if err != ErrNotFound {
+		t.Errorf("expected ErrNotFound for ambiguous name, got %v", err)
+	}
+}

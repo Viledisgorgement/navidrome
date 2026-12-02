@@ -228,6 +228,13 @@ func (db *MockDataStore) Scrobble(ctx context.Context) model.ScrobbleRepository 
 	return db.MockedScrobble
 }
 
+func (db *MockDataStore) ExternalGenre(ctx context.Context) model.ExternalGenreRepository {
+	if db.RealDS != nil {
+		return db.RealDS.ExternalGenre(ctx)
+	}
+	return &MockExternalGenreRepo{}
+}
+
 func (db *MockDataStore) ExternalRelease(ctx context.Context) model.ExternalReleaseRepository {
 	if db.MockedExternalRelease != nil {
 		return db.MockedExternalRelease

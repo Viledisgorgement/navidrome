@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -315,4 +316,51 @@ func (c *Client) ArtistBandcampURL(ctx context.Context, mbid string) (string, er
 		return "https://" + u.Host, nil
 	}
 	return "", nil
+}
+
+// Genre is a MusicBrainz genre with its vote count
+type Genre struct {
+	Name  string `json:"name"`
+	Count int    `json:"count"`
+}
+
+// ReleaseGroupGenres returns the genres voted on a release group, most
+// voted first.
+func (c *Client) ReleaseGroupGenres(ctx context.Context, rgid string) ([]Genre, error) {
+	return c.lookupGenres(ctx, "release-group", rgid)
+}
+
+// ArtistGenres returns the genres voted on an artist, most voted first.
+func (c *Client) ArtistGenres(ctx context.Context, mbid string) ([]Genre, error) {
+	return c.lookupGenres(ctx, "artist", mbid)
+}
+
+func (c *Client) lookupGenres(ctx context.Context, entity, id string) ([]Genre, error) {
+	rateLimit(time.Second)
+	reqURL := fmt.Sprintf("%s/ws/2/%s/%s?inc=genres&fmt=json", c.baseURL, entity, url.PathEscape(id))
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", fmt.Sprintf("NavidromeMetalEdition/%s (https://github.com/navidrome/navidrome)", consts.Version))
+	req.Header.Set("Accept", "application/json")
+
+	resp, err := c.hc.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("musicbrainz: %s genre lookup status %d", entity, resp.StatusCode)
+	}
+	var parsed struct {
+		Genres []Genre `json:"genres"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&parsed); err != nil {
+		return nil, err
+	}
+	sort.SliceStable(parsed.Genres, func(i, j int) bool {
+		return parsed.Genres[i].Count > parsed.Genres[j].Count
+	})
+	return parsed.Genres, nil
 }
