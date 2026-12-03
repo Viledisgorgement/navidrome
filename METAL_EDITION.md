@@ -35,6 +35,16 @@ Discographies come from:
   are skipped rather than guessed. If MA blocks or changes, the feature silently
   degrades to MusicBrainz-only.
 
+### Metal Archives and Bandcamp links
+Artist pages (and album pages, for the album artist) show Metal Archives and
+Bandcamp icons next to the Last.fm and MusicBrainz ones, but only when the band
+actually has that page. Links come from the artist's MusicBrainz entry first
+(exact, uses the mbid from tags or a strict name match), then from ids the
+discography and release-alert jobs already resolved, then (Metal Archives only,
+with `ND_METALARCHIVES_ENABLED`) a band name search that skips ambiguous names.
+The lookup runs the first time an artist is opened, so newly added bands are
+covered. Found links are cached for 30 days and misses are rechecked weekly.
+
 ### New release alerts
 A bell in the app bar with a per-user unread badge. A scheduled job (default 6 AM
 daily) checks each library artist for release groups dated in the last 14 days or

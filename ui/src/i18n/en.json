@@ -599,7 +599,9 @@
     "listenBrainzUnlinkFailure": "ListenBrainz could not be unlinked",
     "openIn": {
       "lastfm": "Open in Last.fm",
-      "musicbrainz": "Open in MusicBrainz"
+      "musicbrainz": "Open in MusicBrainz",
+      "metalArchives": "Open in Metal Archives",
+      "bandcamp": "Open in Bandcamp"
     },
     "lastfmLink": "Read More...",
     "shareOriginalFormat": "Share in original format",

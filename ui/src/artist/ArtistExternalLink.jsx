@@ -3,9 +3,12 @@ import { useTranslate } from 'react-admin'
 import { IconButton, Tooltip, Link } from '@material-ui/core'
 
 import { ImLastfm2 } from 'react-icons/im'
+import { SiBandcamp } from 'react-icons/si'
 import MusicBrainz from '../icons/MusicBrainz'
+import MetalArchives from '../icons/MetalArchives'
 import { intersperse, isLastFmURL } from '../utils'
 import config from '../config'
+import useArtistLinks from './useArtistLinks'
 import { makeStyles } from '@material-ui/core/styles'
 
 const useStyles = makeStyles({
@@ -17,6 +20,7 @@ const useStyles = makeStyles({
 const ArtistExternalLinks = ({ artistInfo, record }) => {
   const classes = useStyles()
   const translate = useTranslate()
+  const extraLinks = useArtistLinks(record?.id)
   let linkButtons = []
   const lastFMlink = artistInfo?.biography?.match(
     /<a\s+(?:[^>]*?\s+)?href=(["'])(.*?)\1/,
@@ -52,6 +56,20 @@ const ArtistExternalLinks = ({ artistInfo, record }) => {
       )
     }
   }
+
+  extraLinks.metalArchives &&
+    addLink(
+      extraLinks.metalArchives,
+      'message.openIn.metalArchives',
+      <MetalArchives className="metalarchives-icon" />,
+    )
+
+  extraLinks.bandcamp &&
+    addLink(
+      extraLinks.bandcamp,
+      'message.openIn.bandcamp',
+      <SiBandcamp className="bandcamp-icon" />,
+    )
 
   artistInfo?.musicBrainzId &&
     addLink(

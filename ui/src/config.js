@@ -35,6 +35,7 @@ const defaultConfig = {
   enableNowPlaying: true,
   enableCommunity: true,
   enableDiscography: true,
+  enableArtistLinks: true,
   enableReleaseAlerts: true,
   playbackReportIntervalMs: 60000,
   devShowArtistPage: true,

@@ -85,7 +85,9 @@ const stylesheet = `
 	background: unset
 }
 .lastfm-icon, 
-.musicbrainz-icon{
+.musicbrainz-icon,
+.metalarchives-icon,
+.bandcamp-icon{
 	color: #eee
 }
 `

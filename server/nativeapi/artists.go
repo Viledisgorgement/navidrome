@@ -28,6 +28,7 @@ func (api *Router) addArtistRoute(r chi.Router) {
 			r.Delete("/image", api.deleteArtistImage())
 			if conf.Server.MusicBrainz.Enabled || conf.Server.MetalArchives.Enabled {
 				r.Get("/discography", api.getArtistDiscography)
+				r.Get("/links", api.getArtistLinks)
 			}
 		})
 	})

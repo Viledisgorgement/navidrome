@@ -2,14 +2,18 @@ import React from 'react'
 import { useRecordContext, useTranslate } from 'react-admin'
 import { IconButton, Tooltip, Link } from '@material-ui/core'
 import { ImLastfm2 } from 'react-icons/im'
+import { SiBandcamp } from 'react-icons/si'
 import MusicBrainz from '../icons/MusicBrainz'
+import MetalArchives from '../icons/MetalArchives'
 import { intersperse } from '../utils'
 import config from '../config'
+import useArtistLinks from '../artist/useArtistLinks'
 
 const AlbumExternalLinks = (props) => {
   const { className } = props
   const translate = useTranslate()
   const record = useRecordContext(props)
+  const extraLinks = useArtistLinks(record?.albumArtistId)
   let links = []
 
   const addLink = (url, title, icon) => {
@@ -38,6 +42,20 @@ const AlbumExternalLinks = (props) => {
       <ImLastfm2 className="lastfm-icon" />,
     )
   }
+
+  extraLinks.metalArchives &&
+    addLink(
+      extraLinks.metalArchives,
+      'message.openIn.metalArchives',
+      <MetalArchives className="metalarchives-icon" />,
+    )
+
+  extraLinks.bandcamp &&
+    addLink(
+      extraLinks.bandcamp,
+      'message.openIn.bandcamp',
+      <SiBandcamp className="bandcamp-icon" />,
+    )
 
   record.mbzAlbumId &&
     addLink(

@@ -283,39 +283,68 @@ type artistURLRels struct {
 // ArtistBandcampURL returns the artist's Bandcamp page linked on
 // MusicBrainz ("https://name.bandcamp.com"), or "" when there is none.
 func (c *Client) ArtistBandcampURL(ctx context.Context, mbid string) (string, error) {
+	links, err := c.ArtistLinks(ctx, mbid)
+	if err != nil {
+		return "", err
+	}
+	return links.Bandcamp, nil
+}
+
+// ArtistLinks holds external pages linked from a MusicBrainz artist entry.
+// Empty fields mean MusicBrainz has no such link.
+type ArtistLinks struct {
+	Bandcamp      string
+	MetalArchives string
+}
+
+// ArtistLinks returns the Bandcamp and Metal Archives pages linked from
+// the artist's MusicBrainz url-relations.
+func (c *Client) ArtistLinks(ctx context.Context, mbid string) (ArtistLinks, error) {
+	var links ArtistLinks
 	rateLimit(time.Second)
 	reqURL := fmt.Sprintf("%s/ws/2/artist/%s?inc=url-rels&fmt=json", c.baseURL, url.PathEscape(mbid))
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
 	if err != nil {
-		return "", err
+		return links, err
 	}
 	req.Header.Set("User-Agent", fmt.Sprintf("NavidromeMetalEdition/%s (https://github.com/navidrome/navidrome)", consts.Version))
 	req.Header.Set("Accept", "application/json")
 
 	resp, err := c.hc.Do(req)
 	if err != nil {
-		return "", err
+		return links, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("musicbrainz: artist lookup status %d", resp.StatusCode)
+		return links, fmt.Errorf("musicbrainz: artist lookup status %d", resp.StatusCode)
 	}
 	var parsed artistURLRels
 	if err := json.NewDecoder(resp.Body).Decode(&parsed); err != nil {
-		return "", err
+		return links, err
 	}
+	return parseArtistLinks(parsed), nil
+}
+
+func parseArtistLinks(parsed artistURLRels) ArtistLinks {
+	var links ArtistLinks
 	for _, rel := range parsed.Relations {
-		if rel.Type != "bandcamp" {
-			continue
-		}
 		u, err := url.Parse(rel.URL.Resource)
 		if err != nil || u.Host == "" {
 			continue
 		}
-		// Keep only the artist root; some links point at an album page
-		return "https://" + u.Host, nil
+		host := strings.ToLower(u.Host)
+		switch {
+		case rel.Type == "bandcamp" && links.Bandcamp == "":
+			// Keep only the artist root; some links point at an album page
+			links.Bandcamp = "https://" + u.Host
+		case links.MetalArchives == "" && (host == "metal-archives.com" || strings.HasSuffix(host, ".metal-archives.com")) &&
+			(strings.HasPrefix(u.Path, "/bands/") || strings.HasPrefix(u.Path, "/band/")):
+			u.Scheme = "https"
+			u.Host = "www.metal-archives.com"
+			links.MetalArchives = u.String()
+		}
 	}
-	return "", nil
+	return links
 }
 
 // Genre is a MusicBrainz genre with its vote count

@@ -23,6 +23,7 @@ type Service interface {
 	Top(ctx context.Context, kind, timeRange string, limit int, userIDs []string) ([]model.TopEntry, error)
 	Users(ctx context.Context) ([]model.ScrobbleUser, error)
 	Discography(ctx context.Context, artistID string, refresh bool) (*Discography, error)
+	ArtistLinks(ctx context.Context, artistID string) (*ArtistLinks, error)
 }
 
 func NewService(ds model.DataStore) Service {
