@@ -229,6 +229,9 @@ const ReleasesPage = () => {
   // Keep the picked genre selectable when browsing a year that lacks it
   if (genre && !genreOptions.some((g) => g.name === genre)) {
     genreOptions.push({ name: genre, count: 0 })
+    genreOptions.sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
+    )
   }
   const albumGenres = genreInfo?.albums || {}
   const pendingGenres = genreInfo?.enabled ? genreInfo.pending : 0

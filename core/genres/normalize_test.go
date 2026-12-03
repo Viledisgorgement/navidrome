@@ -50,7 +50,7 @@ func TestCountGenres(t *testing.T) {
 		"c": {"Post-Rock"},
 	})
 	want := map[string]int{"Black Metal": 2, "Atmospheric Black Metal": 1, "Folk Metal": 1, "Post-Rock": 1}
-	if len(got) != len(want) || got[0].Name != "Black Metal" {
+	if len(got) != len(want) || got[0].Name != "Atmospheric Black Metal" || got[1].Name != "Black Metal" || got[3].Name != "Post-Rock" {
 		t.Fatalf("unexpected counts %+v", got)
 	}
 	for _, g := range got {

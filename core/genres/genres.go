@@ -193,9 +193,11 @@ func countGenres(albumGenres map[string][]string) []GenreCount {
 		}
 		counts = append(counts, GenreCount{Name: name, Count: n})
 	}
+	// Alphabetical, case-insensitive, so a genre is easy to find in the menu
 	sort.Slice(counts, func(i, j int) bool {
-		if counts[i].Count != counts[j].Count {
-			return counts[i].Count > counts[j].Count
+		a, b := strings.ToLower(counts[i].Name), strings.ToLower(counts[j].Name)
+		if a != b {
+			return a < b
 		}
 		return counts[i].Name < counts[j].Name
 	})
