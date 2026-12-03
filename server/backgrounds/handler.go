@@ -11,7 +11,9 @@ import (
 	"time"
 
 	"github.com/navidrome/navidrome/consts"
+	"github.com/navidrome/navidrome/core/artwork"
 	"github.com/navidrome/navidrome/log"
+	"github.com/navidrome/navidrome/model"
 	"github.com/navidrome/navidrome/utils/cache"
 	"github.com/navidrome/navidrome/utils/random"
 	"gopkg.in/yaml.v3"
@@ -31,10 +33,17 @@ const (
 type Handler struct {
 	httpClient *cache.HTTPClient
 	cache      cache.FileCache
+	albumArt   *albumArtMosaic
 }
 
-func NewHandler() *Handler {
+// NewHandler serves the login page background. With a DataStore and Artwork
+// (metal-edition), it serves a mosaic of the library's album covers and only
+// falls back to Navidrome's stock images when the library has too little art.
+func NewHandler(ds model.DataStore, art artwork.Artwork) *Handler {
 	h := &Handler{}
+	if ds != nil && art != nil {
+		h.albumArt = newAlbumArtMosaic(ds, art)
+	}
 	h.httpClient = cache.NewHTTPClient(&http.Client{Timeout: 5 * time.Second}, imageListTTL)
 	h.cache = cache.NewFileCache(imageCacheDir, imageCacheSize, imageCacheDir, imageCacheMaxItems, h.serveImage)
 	go func() {
@@ -50,6 +59,16 @@ func (k cacheKey) Key() string {
 }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if h.albumArt != nil {
+		data, err := h.albumArt.get(r.Context())
+		if err == nil {
+			w.Header().Set("content-type", "image/jpeg")
+			w.Header().Set("cache-control", "no-store")
+			_, _ = w.Write(data)
+			return
+		}
+		log.Debug(r.Context(), "Album art login background unavailable, using stock images", err)
+	}
 	image, err := h.getRandomImage(r.Context())
 	if err != nil {
 		h.serveDefaultImage(w)
