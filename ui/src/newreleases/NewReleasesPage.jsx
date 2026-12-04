@@ -1,7 +1,9 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useSelector } from 'react-redux'
-import { useTranslate, Link } from 'react-admin'
+import { useTranslate, useNotify, Link } from 'react-admin'
 import {
+  Button,
+  CircularProgress,
   Card,
   CardContent,
   Typography,
@@ -11,6 +13,7 @@ import {
 } from '@material-ui/core'
 import AlbumIcon from '@material-ui/icons/Album'
 import LaunchIcon from '@material-ui/icons/Launch'
+import RefreshIcon from '@material-ui/icons/Refresh'
 import PropTypes from 'prop-types'
 import { Title } from '../common'
 import { httpClient } from '../dataProvider'
@@ -18,6 +21,8 @@ import subsonic from '../subsonic'
 import { GROUPS, groupAlerts, parseReleaseDate } from './releaseGroups'
 
 const MAX_ALERTS = 500
+const CHECK_POLL_MS = 5000
+const CHECK_URL = '/api/community/alerts/check'
 
 const useStyles = makeStyles((theme) => ({
   root: {
@@ -34,6 +39,10 @@ const useStyles = makeStyles((theme) => ({
     fontSize: '1.1rem',
     fontWeight: 600,
     marginRight: theme.spacing(1),
+  },
+  checkButton: {
+    marginLeft: 'auto',
+    whiteSpace: 'nowrap',
   },
   filters: {
     display: 'flex',
@@ -231,11 +240,106 @@ ReleaseTile.propTypes = {
   alert: PropTypes.object.isRequired,
 }
 
+const formatTime = (iso) =>
+  iso
+    ? new Date(iso).toLocaleTimeString(undefined, {
+        hour: 'numeric',
+        minute: '2-digit',
+      })
+    : null
+
+// Starts a release check right away (re-checking every artist, unlike the
+// scheduled run), shows it running, and reloads the list when it finishes.
+const CheckNowButton = ({ onFinished }) => {
+  const classes = useStyles()
+  const translate = useTranslate()
+  const notify = useNotify()
+  const [status, setStatus] = useState(null)
+  const wasRunning = useRef(false)
+  const running = !!status?.running
+
+  const loadStatus = useCallback(
+    () =>
+      httpClient(CHECK_URL)
+        .then((resp) => setStatus(resp.json))
+        .catch(() => {}),
+    [],
+  )
+
+  useEffect(() => {
+    loadStatus()
+  }, [loadStatus])
+
+  useEffect(() => {
+    if (!running) return undefined
+    const timer = setInterval(loadStatus, CHECK_POLL_MS)
+    return () => clearInterval(timer)
+  }, [running, loadStatus])
+
+  useEffect(() => {
+    if (wasRunning.current && status && !status.running) {
+      if (status.lastError) {
+        notify('newReleases.check.failed', 'warning')
+      } else {
+        notify('newReleases.check.done', 'info', {
+          smart_count: status.lastNewAlerts || 0,
+        })
+      }
+      onFinished()
+    }
+    wasRunning.current = running
+  }, [status, running, notify, onFinished])
+
+  const start = () => {
+    httpClient(CHECK_URL, { method: 'POST' })
+      .then((resp) => setStatus(resp.json))
+      .catch((err) => {
+        if (err?.status === 409) {
+          setStatus(err.body)
+          notify('newReleases.check.alreadyRunning', 'info')
+        } else {
+          notify('newReleases.check.failed', 'warning')
+        }
+      })
+  }
+
+  const lastRun = formatTime(status?.lastFinishedAt)
+  const tooltip = running
+    ? translate('newReleases.check.runningHint')
+    : lastRun
+      ? translate('newReleases.check.lastRun', { time: lastRun })
+      : translate('newReleases.check.hint')
+
+  return (
+    <Tooltip title={tooltip}>
+      <span className={classes.checkButton}>
+        <Button
+          size="small"
+          variant="outlined"
+          color="primary"
+          disabled={running || status === null}
+          onClick={start}
+          startIcon={running ? <CircularProgress size={14} /> : <RefreshIcon />}
+        >
+          {translate(
+            running ? 'newReleases.check.running' : 'newReleases.check.button',
+          )}
+        </Button>
+      </span>
+    </Tooltip>
+  )
+}
+
+CheckNowButton.propTypes = {
+  onFinished: PropTypes.func.isRequired,
+}
+
 const NewReleasesPage = () => {
   const classes = useStyles()
   const translate = useTranslate()
   const [alerts, setAlerts] = useState(null)
   const [type, setType] = useState(null)
+  const isAdmin = localStorage.getItem('role') === 'admin'
   // Bumped by SSE releaseAlert events
   const alertBump = useSelector((state) => state.activity.releaseAlerts)
 
@@ -317,6 +421,7 @@ const NewReleasesPage = () => {
                 ))}
               </div>
             )}
+            {isAdmin && <CheckNowButton onFinished={fetchAlerts} />}
           </div>
           {alerts !== null && !hasAny(false) && !hasAny(true) && (
             <Typography className={classes.empty}>

@@ -43,6 +43,9 @@ type AlertChecker struct {
 	ma     *metalarchives.Client
 	bc     *bandcamp.Client
 
+	// force skips the per-artist re-check interval (manual "check now" runs)
+	force bool
+
 	// normalized "artistID|title" -> sources of existing alerts, so the same
 	// release found by two sources is only listed once
 	existing map[string]map[string]bool
@@ -64,8 +67,21 @@ func NewAlertChecker(ds model.DataStore, broker events.Broker) *AlertChecker {
 }
 
 // Check runs one pass over all library artists and returns how many new
-// alerts were created.
+// alerts were created. Artists checked within alertCheckInterval are skipped.
 func (c *AlertChecker) Check(ctx context.Context) (int, error) {
+	c.force = false
+	return c.check(ctx)
+}
+
+// CheckNow runs a pass like Check, but re-checks every artist even if the
+// scheduled run already did so recently, to catch same-day releases.
+func (c *AlertChecker) CheckNow(ctx context.Context) (int, error) {
+	c.force = true
+	defer func() { c.force = false }()
+	return c.check(ctx)
+}
+
+func (c *AlertChecker) check(ctx context.Context) (int, error) {
 	newAlerts := 0
 	if err := c.loadExisting(ctx); err != nil {
 		return 0, err
@@ -120,7 +136,7 @@ func (c *AlertChecker) checkMusicBrainz(ctx context.Context) (int, error) {
 			continue
 		}
 		info, err := releaseRepo.GetArtistInfo(artist.ID, alertSource)
-		if err == nil && time.Since(info.LastFetchedAt) < alertCheckInterval {
+		if err == nil && !c.force && time.Since(info.LastFetchedAt) < alertCheckInterval {
 			continue
 		}
 		groups, err := c.mbz.ReleaseGroupsByArtist(ctx, mbid)
@@ -291,7 +307,11 @@ func (c *AlertChecker) checkBandcamp(ctx context.Context) (int, error) {
 			info = &model.ExternalArtistInfo{ArtistID: artist.ID, Source: model.ReleaseSourceBandcamp}
 		} else {
 			wait := alertCheckInterval
+			if c.force {
+				wait = 0
+			}
 			if info.FetchStatus == "no_link" {
+				// artists without a Bandcamp link keep the weekly retry
 				wait = bandcampNoLinkRetry
 			}
 			if time.Since(info.LastFetchedAt) < wait {

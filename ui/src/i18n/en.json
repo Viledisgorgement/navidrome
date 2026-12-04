@@ -790,6 +790,16 @@
       "nextMonth": "Coming next month",
       "later": "Coming later",
       "tba": "Date to be announced"
+    },
+    "check": {
+      "button": "Check now",
+      "running": "Checking…",
+      "hint": "Look for new releases now instead of waiting for the morning check",
+      "runningHint": "Checking every artist for new releases. This takes a few minutes.",
+      "lastRun": "Look for new releases now. Last check finished at %{time}",
+      "done": "Check finished, %{smart_count} new release |||| Check finished, %{smart_count} new releases",
+      "failed": "The release check failed. See the server log for details.",
+      "alreadyRunning": "A release check is already running"
     }
   },
   "discography": {

@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/signal"
 	"strings"
@@ -281,18 +282,21 @@ func schedulePeriodicBackup(ctx context.Context) func() error {
 // releases by library artists (MusicBrainz + optionally Metal Archives).
 func scheduleReleaseAlerts(ctx context.Context) func() error {
 	return func() error {
-		if !conf.Server.EnableReleaseAlerts ||
-			(!conf.Server.MusicBrainz.Enabled && !conf.Server.MetalArchives.Enabled) {
+		if !community.AlertsEnabled() {
 			log.Info(ctx, "Release alerts are DISABLED")
 			return nil
 		}
 		schedule := conf.Server.ReleaseAlertsSchedule
-		checker := community.NewAlertChecker(CreateDataStore(), events.GetBroker())
+		runner := community.GetAlertRunner(CreateDataStore(), events.GetBroker())
 
 		log.Info("Scheduling release alerts check", "schedule", schedule)
 		_, err := scheduler.GetInstance().Add(schedule, func() {
 			start := time.Now()
-			count, err := checker.Check(ctx)
+			count, err := runner.RunScheduled(ctx)
+			if errors.Is(err, community.ErrAlertCheckRunning) {
+				log.Info(ctx, "Skipping scheduled release alerts check, a manual check is running")
+				return
+			}
 			if err != nil {
 				log.Error(ctx, "Release alerts check failed", "elapsed", time.Since(start), err)
 				return

@@ -2,12 +2,14 @@ package nativeapi
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/navidrome/navidrome/core/community"
 	"github.com/navidrome/navidrome/log"
 	"github.com/navidrome/navidrome/model"
 	"github.com/navidrome/navidrome/model/request"
@@ -20,6 +22,8 @@ func (api *Router) addCommunityRoute(r chi.Router) {
 		r.Get("/users", api.getCommunityUsers)
 		r.Get("/alerts", api.getCommunityAlerts)
 		r.Post("/alerts/seen", api.postCommunityAlertsSeen)
+		r.Get("/alerts/check", api.getCommunityAlertsCheck)
+		r.With(adminOnlyMiddleware).Post("/alerts/check", api.postCommunityAlertsCheck)
 		api.addChatRoutes(r)
 	})
 }
@@ -133,4 +137,37 @@ func usersParam(r *http.Request) []string {
 		}
 	}
 	return ids
+}
+
+// getCommunityAlertsCheck reports whether a release check is running and how
+// the last one went.
+func (api *Router) getCommunityAlertsCheck(w http.ResponseWriter, r *http.Request) {
+	if !community.AlertsEnabled() {
+		http.Error(w, "Release alerts are disabled", http.StatusNotFound)
+		return
+	}
+	writeJSON(w, r, community.GetAlertRunner(api.ds, api.broker).Status())
+}
+
+// postCommunityAlertsCheck starts a release check now, re-checking every
+// artist even if the scheduled run already covered it today.
+func (api *Router) postCommunityAlertsCheck(w http.ResponseWriter, r *http.Request) {
+	if !community.AlertsEnabled() {
+		http.Error(w, "Release alerts are disabled", http.StatusNotFound)
+		return
+	}
+	runner := community.GetAlertRunner(api.ds, api.broker)
+	err := runner.StartManual(r.Context())
+	if errors.Is(err, community.ErrAlertCheckRunning) {
+		w.WriteHeader(http.StatusConflict)
+		writeJSON(w, r, runner.Status())
+		return
+	}
+	if err != nil {
+		log.Error(r.Context(), "Error starting release check", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusAccepted)
+	writeJSON(w, r, runner.Status())
 }

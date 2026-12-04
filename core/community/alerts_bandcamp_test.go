@@ -2,6 +2,7 @@ package community
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -125,5 +126,58 @@ func TestBandcampSkipsReleaseAlreadyAlertedByOtherSource(t *testing.T) {
 	inserted, err := c.insert(alertRepo, existing[0])
 	if err != nil || inserted {
 		t.Errorf("MusicBrainz duplicate inserted=%v err=%v", inserted, err)
+	}
+}
+
+func TestBandcampForceRechecksArtistCheckedToday(t *testing.T) {
+	var opens int32
+	srv := bandcampServer(t, &opens)
+	c, _, releaseRepo := newBandcampChecker(srv.URL, nil)
+	ctx := context.Background()
+	if err := c.loadExisting(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.checkBandcamp(ctx); err != nil {
+		t.Fatal(err)
+	}
+	info := releaseRepo.ArtistInfos["ar1:"+model.ReleaseSourceBandcamp]
+	checkedAt := time.Now().Add(-2 * time.Hour)
+	info.LastFetchedAt = checkedAt
+
+	// a normal run skips an artist checked a couple of hours ago
+	if _, err := c.checkBandcamp(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if !releaseRepo.ArtistInfos["ar1:"+model.ReleaseSourceBandcamp].LastFetchedAt.Equal(checkedAt) {
+		t.Fatal("normal run re-checked an artist inside the check interval")
+	}
+
+	// a forced run checks it again
+	c.force = true
+	if _, err := c.checkBandcamp(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if !releaseRepo.ArtistInfos["ar1:"+model.ReleaseSourceBandcamp].LastFetchedAt.After(checkedAt) {
+		t.Error("forced run did not re-check the artist")
+	}
+}
+
+func TestAlertRunnerRejectsSecondRun(t *testing.T) {
+	r := &AlertRunner{}
+	if err := r.begin(true); err != nil {
+		t.Fatal(err)
+	}
+	if !r.Status().Running {
+		t.Fatal("status should show running")
+	}
+	if err := r.begin(false); !errors.Is(err, ErrAlertCheckRunning) {
+		t.Fatalf("second run: got %v, want ErrAlertCheckRunning", err)
+	}
+	r.end(3, nil)
+	if s := r.Status(); s.Running || s.LastNewAlerts != 3 || s.LastFinishedAt == nil {
+		t.Errorf("unexpected status after run: %+v", s)
+	}
+	if err := r.begin(false); err != nil {
+		t.Errorf("run after finish: %v", err)
 	}
 }
