@@ -1,4 +1,4 @@
-name: Metal Edition Docker image
+name: Viledrome Docker image
 
 on:
   push:
@@ -47,7 +47,7 @@ jobs:
       - name: Compute image tags
         id: image
         run: |
-          NAME="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/navidrome-metal"
+          NAME="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/viledrome"
           if [ "${GITHUB_REF_NAME}" = "metal-stable" ]; then
             echo "tags=${NAME}:stable,${NAME}:stable-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
           else

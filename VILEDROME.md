@@ -1,6 +1,6 @@
-# Navidrome — Metal Edition
+# Viledrome
 
-A personal fork of [Navidrome](https://github.com/navidrome/navidrome) that adds
+Viledrome is a personal fork of [Navidrome](https://github.com/navidrome/navidrome) that adds
 community listening features and metal-focused collection tools. All features are
 additive and gated behind config flags, so this branch rebases cleanly onto upstream.
 
@@ -99,7 +99,7 @@ features read from the `scrobbles` table it populates.
 
 ## Deployment
 
-`.github/workflows/docker-metal.yml` builds the standard Navidrome Docker
+`.github/workflows/docker-metal.yml` builds the Viledrome Docker
 image (Alpine + ffmpeg) on every push, in two channels:
 
 | Branch | Image tag | Stack file | Purpose |

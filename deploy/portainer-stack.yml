@@ -1,4 +1,4 @@
-# Portainer stack for Navidrome Metal Edition
+# Portainer stack for Viledrome
 #
 # If the GHCR package is private, add a registry credential in Portainer
 # (Registries -> ghcr.io, username + a token with read:packages), or make
@@ -12,7 +12,7 @@ services:
     # Production tracks the :stable tag, built from the metal-stable branch.
     # Changes land on :latest (staging stack) first and are promoted after
     # testing.
-    image: ghcr.io/viledisgorgement/navidrome-metal:stable
+    image: ghcr.io/viledisgorgement/viledrome:stable
     container_name: navidrome-metal
     restart: unless-stopped
     # Uncomment to run as a specific user (match your music files' owner)
@@ -31,7 +31,7 @@ services:
       ND_LASTFM_ENABLED: 'true'
       ND_LASTFM_APIKEY: ${LASTFM_APIKEY:-}
       ND_LASTFM_SECRET: ${LASTFM_SECRET:-}
-      # --- Metal Edition features ---
+      # --- Viledrome features ---
       ND_ENABLECOMMUNITY: 'true'
       ND_MUSICBRAINZ_ENABLED: 'true'
       ND_METALARCHIVES_ENABLED: 'true'

@@ -1,4 +1,4 @@
-# STAGING stack for Navidrome Metal Edition — tracks the :latest image
+# STAGING stack for Viledrome — tracks the :latest image
 # built from every push to the metal-edition branch.
 #
 # Runs beside prod with its own container, port, and database volume.
@@ -9,7 +9,7 @@
 
 services:
   navidrome-metal-staging:
-    image: ghcr.io/viledisgorgement/navidrome-metal:latest
+    image: ghcr.io/viledisgorgement/viledrome:latest
     container_name: navidrome-metal-staging
     restart: unless-stopped
     ports:
@@ -22,7 +22,7 @@ services:
       # variables in Portainer (kept out of this public file), same as prod
       ND_LASTFM_APIKEY: ${LASTFM_APIKEY:-}
       ND_LASTFM_SECRET: ${LASTFM_SECRET:-}
-      # --- Metal Edition features ---
+      # --- Viledrome features ---
       ND_ENABLECOMMUNITY: 'true'
       ND_MUSICBRAINZ_ENABLED: 'true'
       ND_METALARCHIVES_ENABLED: 'true'
