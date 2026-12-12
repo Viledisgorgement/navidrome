@@ -53,6 +53,7 @@ func NewPlaylistRepository(ctx context.Context, db dbx.Builder) model.PlaylistRe
 	r.registerModel(&model.Playlist{}, map[string]filterFunc{
 		"q":     playlistFilter,
 		"smart": smartPlaylistFilter,
+		"path":  func(string, any) Sqlizer { return nil }, // Matches would reveal a hidden path a prefix at a time
 	})
 	r.setSortMappings(map[string]string{
 		"owner_name": "owner_name",
@@ -199,6 +200,7 @@ func (r *playlistRepository) GetPlaylists(mediaFileId string) (model.Playlists, 
 	playlists := make(model.Playlists, len(res))
 	for i, p := range res {
 		playlists[i] = p.Playlist
+		hideServerPath(r.ctx, &playlists[i].Path)
 	}
 	return playlists, nil
 }
@@ -344,11 +346,20 @@ func (r *playlistRepository) Count(options ...rest.QueryOptions) (int64, error) 
 }
 
 func (r *playlistRepository) Read(id string) (any, error) {
-	return r.Get(id)
+	pls, err := r.Get(id)
+	if err != nil {
+		return nil, err
+	}
+	hideServerPath(r.ctx, &pls.Path)
+	return pls, nil
 }
 
 func (r *playlistRepository) ReadAll(options ...rest.QueryOptions) (any, error) {
-	return r.GetAll(r.parseRestOptions(r.ctx, options...))
+	playlists, err := r.GetAll(r.parseRestOptions(r.ctx, options...))
+	for i := range playlists {
+		hideServerPath(r.ctx, &playlists[i].Path)
+	}
+	return playlists, err
 }
 
 func (r *playlistRepository) EntityName() string {

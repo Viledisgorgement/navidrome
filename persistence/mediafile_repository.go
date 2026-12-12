@@ -502,11 +502,20 @@ func (r *mediaFileRepository) Count(options ...rest.QueryOptions) (int64, error)
 }
 
 func (r *mediaFileRepository) Read(id string) (any, error) {
-	return r.Get(id)
+	mf, err := r.Get(id)
+	if err != nil {
+		return nil, err
+	}
+	hideServerPath(r.ctx, &mf.LibraryPath)
+	return mf, nil
 }
 
 func (r *mediaFileRepository) ReadAll(options ...rest.QueryOptions) (any, error) {
-	return r.GetAll(r.parseRestOptions(r.ctx, options...))
+	mfs, err := r.GetAll(r.parseRestOptions(r.ctx, options...))
+	for i := range mfs {
+		hideServerPath(r.ctx, &mfs[i].LibraryPath)
+	}
+	return mfs, err
 }
 
 func (r *mediaFileRepository) EntityName() string {

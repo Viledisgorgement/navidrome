@@ -227,6 +227,11 @@ func (r *userRepository) Read(id string) (any, error) {
 	if errors.Is(err, model.ErrNotFound) {
 		return nil, rest.ErrNotFound
 	}
+	if usr != nil {
+		for i := range usr.Libraries {
+			hideServerPath(r.ctx, &usr.Libraries[i].Path)
+		}
+	}
 	return usr, err
 }
 

@@ -426,6 +426,13 @@ func (r sqlRepository) optimizePagination(sq SelectBuilder, options model.QueryO
 	return sq
 }
 
+// hideServerPath blanks a server filesystem path read for a non-admin: the native API shows it only to admins.
+func hideServerPath(ctx context.Context, path *string) {
+	if !loggedUser(ctx).IsAdmin {
+		*path = ""
+	}
+}
+
 // requireRow returns model.ErrNotFound for an unknown id, so a REST update cannot insert a row with a client-picked id.
 func (r sqlRepository) requireRow(id string) error {
 	ok, err := r.exists(Eq{"id": id})

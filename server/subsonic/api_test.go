@@ -153,7 +153,7 @@ var _ = Describe("sendResponse", func() {
 			Expect(err).NotTo(HaveOccurred())
 			Expect(wrapper.Subsonic.Status).To(Equal(responses.StatusFailed))
 			Expect(wrapper.Subsonic.Version).To(Equal(payload.Version))
-			Expect(wrapper.Subsonic.Error.Message).To(ContainSubstring("json: unsupported value: +Inf"))
+			Expect(wrapper.Subsonic.Error.Message).To(Equal("Internal Server Error"))
 		})
 	})
 

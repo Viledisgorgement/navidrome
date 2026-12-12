@@ -44,6 +44,7 @@ type (
 		username       string
 		userAgent      string
 		clientUniqueId string
+		isAdmin        bool
 		displayString  string
 		msgC           chan message
 	}
@@ -172,6 +173,7 @@ func (b *broker) subscribe(r *http.Request) client {
 	c := client{
 		id:             id.NewRandom(),
 		username:       user.UserName,
+		isAdmin:        user.IsAdmin,
 		address:        r.RemoteAddr,
 		userAgent:      r.UserAgent(),
 		clientUniqueId: clientUniqueId,
@@ -194,6 +196,9 @@ func (b *broker) unsubscribe(c client) {
 }
 
 func (b *broker) shouldSend(msg message, c client) bool {
+	if adminsOnly, _ := msg.senderCtx.Value(adminsOnlyKey).(bool); adminsOnly && !c.isAdmin {
+		return false
+	}
 	if broadcastToAll, ok := msg.senderCtx.Value(broadcastToAllKey).(bool); ok && broadcastToAll {
 		return true
 	}

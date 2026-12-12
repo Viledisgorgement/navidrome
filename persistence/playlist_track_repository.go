@@ -132,7 +132,11 @@ func (r *playlistTrackRepository) GetAlbumIDs(options ...model.QueryOptions) ([]
 }
 
 func (r *playlistTrackRepository) ReadAll(options ...rest.QueryOptions) (any, error) {
-	return r.GetAll(r.parseRestOptions(r.ctx, options...))
+	tracks, err := r.GetAll(r.parseRestOptions(r.ctx, options...))
+	for i := range tracks {
+		hideServerPath(r.ctx, &tracks[i].LibraryPath)
+	}
+	return tracks, err
 }
 
 func (r *playlistTrackRepository) EntityName() string {

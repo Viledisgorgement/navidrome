@@ -11,7 +11,15 @@ import (
 
 type eventCtxKey string
 
-const broadcastToAllKey eventCtxKey = "broadcastToAll"
+const (
+	broadcastToAllKey eventCtxKey = "broadcastToAll"
+	adminsOnlyKey     eventCtxKey = "adminsOnly"
+)
+
+// ToAdmins marks ctx so that the event reaches only admins' clients.
+func ToAdmins(ctx context.Context) context.Context {
+	return context.WithValue(ctx, adminsOnlyKey, true)
+}
 
 // broadcastToAll is a context key that can be used to broadcast an event to all clients
 func broadcastToAll(ctx context.Context) context.Context {

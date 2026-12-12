@@ -309,7 +309,9 @@ func mapToSubsonicError(err error) subError {
 	case errors.Is(err, stream.ErrTooManyTranscodes):
 		err = newError(responses.ErrorGeneric, "too many concurrent transcodes, please retry shortly")
 	default:
-		err = newError(responses.ErrorGeneric, fmt.Sprintf("Internal Server Error: %s", err))
+		// The text can hold server details, such as file paths: keep it in the log
+		log.Error("Internal error in Subsonic API", err)
+		err = newError(responses.ErrorGeneric, "Internal Server Error")
 	}
 	var subErr subError
 	errors.As(err, &subErr)
