@@ -426,6 +426,15 @@ func (r sqlRepository) optimizePagination(sq SelectBuilder, options model.QueryO
 	return sq
 }
 
+// requireRow returns model.ErrNotFound for an unknown id, so a REST update cannot insert a row with a client-picked id.
+func (r sqlRepository) requireRow(id string) error {
+	ok, err := r.exists(Eq{"id": id})
+	if err == nil && !ok {
+		err = model.ErrNotFound
+	}
+	return err
+}
+
 func (r sqlRepository) exists(cond Sqlizer) (bool, error) {
 	existsQuery := Select("count(*) as exist").From(r.tableName).Where(cond)
 	var res struct{ Exist int64 }

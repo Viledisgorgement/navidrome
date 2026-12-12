@@ -163,13 +163,12 @@ var _ = Describe("RadioRepository", func() {
 					Expect(item.UploadedImage).To(Equal("cover.png"))
 				})
 
-				It("does not store it when the update creates a new radio", func() {
-					Expect(repo.(rest.Persistable).Update("new-radio-id", &planted, "name", "streamUrl", "uploadedImage")).To(Succeed())
+				It("does not create a radio for an unknown id", func() {
+					err := repo.(rest.Persistable).Update("new-radio-id", &model.Radio{Name: "Created", StreamUrl: "https://example.com/new"}, "name", "streamUrl")
+					Expect(err).To(MatchError(rest.ErrNotFound))
 
-					item, err := repo.Get("new-radio-id")
-					Expect(err).ToNot(HaveOccurred())
-					Expect(item.Name).To(Equal("Renamed"))
-					Expect(item.UploadedImage).To(BeEmpty())
+					_, err = repo.Get("new-radio-id")
+					Expect(err).To(MatchError(model.ErrNotFound))
 				})
 			})
 		})

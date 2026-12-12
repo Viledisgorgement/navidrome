@@ -148,7 +148,9 @@ func (r *playlistRepository) resolvePercentageLimit(pls *model.Playlist, rulesSQ
 // including necessary joins for annotations and library filtering.
 func (r *playlistRepository) buildSmartPlaylistQuery(pls *model.Playlist, rulesSQL smartPlaylistCriteria, userID string) SelectBuilder {
 	orderBy := rulesSQL.OrderBy()
-	sq := Select("row_number() over (order by "+orderBy+") as id", "'"+pls.ID+"' as playlist_id", "media_file.id as media_file_id").
+	sq := Select("row_number() over (order by "+orderBy+") as id").
+		Column("? as playlist_id", pls.ID).
+		Column("media_file.id as media_file_id").
 		From("media_file")
 	sq = r.addMediaFileAnnotationJoin(sq, userID)
 

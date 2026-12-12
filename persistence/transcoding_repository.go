@@ -91,7 +91,7 @@ func (r *transcodingRepository) Save(entity any) (string, error) {
 		return "", rest.ErrPermissionDenied
 	}
 	t := entity.(*model.Transcoding)
-	id, err := r.put(t.ID, t)
+	id, err := r.put("", t) // Save only creates: the id is always server-generated
 	if errors.Is(err, model.ErrNotFound) {
 		return "", rest.ErrNotFound
 	}
@@ -104,6 +104,12 @@ func (r *transcodingRepository) Update(id string, entity any, cols ...string) er
 	}
 	t := entity.(*model.Transcoding)
 	t.ID = id
+	if err := r.requireRow(id); err != nil {
+		if errors.Is(err, model.ErrNotFound) {
+			return rest.ErrNotFound
+		}
+		return err
+	}
 	_, err := r.put(id, t)
 	if errors.Is(err, model.ErrNotFound) {
 		return rest.ErrNotFound

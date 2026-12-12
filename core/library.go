@@ -161,6 +161,7 @@ type libraryRepositoryWrapper struct {
 
 func (r *libraryRepositoryWrapper) Save(entity any) (string, error) {
 	lib := entity.(*model.Library)
+	lib.ID = 0 // Save only creates: the id is always server-generated
 	if err := r.validateLibrary(lib); err != nil {
 		return "", err
 	}

@@ -91,7 +91,7 @@ func (r *playlistTrackRepository) Read(id string) (any, error) {
 		LeftJoin("annotation on ("+
 			"annotation.item_id = media_file_id"+
 			" AND annotation.item_type = 'media_file'"+
-			" AND annotation.user_id = '"+userID+"')").
+			" AND annotation.user_id = ?)", userID).
 		Columns(
 			"coalesce(starred, 0) as starred",
 			"coalesce(play_count, 0) as play_count",

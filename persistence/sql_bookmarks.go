@@ -20,9 +20,9 @@ func (r sqlRepository) withBookmark(query SelectBuilder, idField string) SelectB
 		return query
 	}
 	return query.
-		LeftJoin("bookmark on (" +
-			"bookmark.item_id = " + idField +
-			" AND bookmark.user_id = '" + userID + "')").
+		LeftJoin("bookmark on ("+
+			"bookmark.item_id = "+idField+
+			" AND bookmark.user_id = ?)", userID).
 		Columns("coalesce(position, 0) as bookmark_position")
 }
 

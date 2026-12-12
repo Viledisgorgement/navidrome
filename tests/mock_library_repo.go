@@ -100,6 +100,12 @@ func (m *MockLibraryRepo) Put(library *model.Library) error {
 	if m.Data == nil {
 		m.Data = make(map[int]model.Library)
 	}
+	if library.ID == 0 {
+		for id := range m.Data {
+			library.ID = max(library.ID, id)
+		}
+		library.ID++
+	}
 	m.Data[library.ID] = *library
 	return nil
 }

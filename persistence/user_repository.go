@@ -249,6 +249,7 @@ func (r *userRepository) Save(entity any) (string, error) {
 		return "", rest.ErrPermissionDenied
 	}
 	u := entity.(*model.User)
+	u.ID = "" // Save only creates: a client-sent id matching an existing user would update it
 	if err := validateUsernameUnique(r, u); err != nil {
 		return "", err
 	}
@@ -265,6 +266,12 @@ func (r *userRepository) Update(id string, entity any, _ ...string) error {
 	usr := loggedUser(r.ctx)
 	if !usr.IsAdmin && usr.ID != u.ID {
 		return rest.ErrPermissionDenied
+	}
+	if err := r.requireRow(id); err != nil {
+		if errors.Is(err, model.ErrNotFound) {
+			return rest.ErrNotFound
+		}
+		return err
 	}
 	if !usr.IsAdmin {
 		if !conf.Server.EnableUserEditing {

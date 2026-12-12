@@ -132,6 +132,12 @@ func (r *radioRepository) Update(id string, entity any, cols ...string) error {
 	if len(allowed) == 0 {
 		return nil
 	}
+	if err := r.requireRow(id); err != nil {
+		if errors.Is(err, model.ErrNotFound) {
+			return rest.ErrNotFound
+		}
+		return err
+	}
 	err := r.Put(t, allowed...)
 	if errors.Is(err, model.ErrNotFound) {
 		return rest.ErrNotFound
