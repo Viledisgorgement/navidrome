@@ -3,7 +3,6 @@ package public
 import (
 	"context"
 	"errors"
-	"io"
 	"net/http"
 	"time"
 
@@ -11,6 +10,7 @@ import (
 	"github.com/navidrome/navidrome/core/auth"
 	"github.com/navidrome/navidrome/log"
 	"github.com/navidrome/navidrome/model"
+	"github.com/navidrome/navidrome/utils/imgtype"
 	"github.com/navidrome/navidrome/utils/req"
 )
 
@@ -61,7 +61,7 @@ func (pub *Router) handleImages(w http.ResponseWriter, r *http.Request) {
 	defer imgReader.Close()
 	w.Header().Set("Cache-Control", "public, max-age=315360000")
 	w.Header().Set("Last-Modified", lastUpdate.Format(http.TimeFormat))
-	cnt, err := io.Copy(w, imgReader)
+	cnt, err := imgtype.Write(w, imgReader)
 	if err != nil {
 		log.Warn(ctx, "Error sending image", "count", cnt, err)
 	}
