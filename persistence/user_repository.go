@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 	"sync"
 	"time"
@@ -125,8 +126,10 @@ func (r *userRepository) Put(u *model.User) error {
 	}
 	delete(values, "current_password")
 
-	// Save/update the user
-	update := Update(r.tableName).Where(Eq{"id": u.ID}).SetMap(values)
+	// Save/update the user. created_at is only written on insert, so an update cannot rewrite it.
+	updateValues := maps.Clone(values)
+	delete(updateValues, "created_at")
+	update := Update(r.tableName).Where(Eq{"id": u.ID}).SetMap(updateValues)
 	count, err := r.executeSQL(update)
 	if err != nil {
 		return err
