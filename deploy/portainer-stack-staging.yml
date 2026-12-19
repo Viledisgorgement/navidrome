@@ -9,7 +9,7 @@
 
 services:
   navidrome-metal-staging:
-    image: ghcr.io/viledisgorgement/viledrome:latest
+    image: ghcr.io/viledisgorgement/navidrome-metal:latest
     container_name: navidrome-metal-staging
     restart: unless-stopped
     ports:
